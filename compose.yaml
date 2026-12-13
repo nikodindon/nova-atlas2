@@ -1,0 +1,24 @@
+services:
+  journal:
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:8787:8787"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      ATLAS_PASSWORD: ${ATLAS_PASSWORD:-}
+      ATLAS_ICECAST: ${ATLAS_ICECAST:-}
+      ATLAS_MUSIC: /music
+    volumes:
+      - atlas:/data
+      - ${MUSIC_DIR:-./music}:/music:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  atlas:

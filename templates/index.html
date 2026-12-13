@@ -1,5 +1,52 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf" content="{{session.csrf}}"><title>Nova Atlas · Le journal</title><link rel="stylesheet" href="/static/style.css"><script defer src="/static/app.js"></script></head>
-<body><header><div class="wrap top"><button class="logo" data-view="home"><i></i>Nova<span>Atlas</span></button><nav><button data-view="home">À la une</button><button data-view="live">En direct</button><button data-view="editions">Éditions</button><button data-view="saved">Favoris</button></nav><div class="actions"><button data-act="theme" title="Changer de thème" aria-label="Thème">◐</button><button data-view="admin">Réglages</button></div></div></header>
-<main class="wrap"><div id="bar"></div><div id="content" aria-live="polite">Chargement…</div></main>
-<footer><div class="wrap"><button id="play" data-act="play" aria-label="Lecture ou pause">▶</button><strong>Atlas Radio</strong><div class="wave">▂▅▆▃▇▅▂▃▆▃▅▇▂</div><span id="track">Écouter les derniers titres</span><button data-act="stop" aria-label="Arrêter">■</button><button data-act="voices" id="voiceBtn">Voix</button></div><audio id="audio"></audio></footer>
-<dialog id="modal"><button class="close" data-act="close" aria-label="Fermer">×</button><div id="detail"></div></dialog><div id="toast" role="status" hidden></div></body></html>
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="csrf" content="{{session.csrf}}" />
+    <title>Nova Atlas · Le journal</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <button class="logo" data-view="home">
+          <i></i>Nova<span>Atlas</span>
+        </button>
+        <nav>
+          <button data-view="home">À la une</button
+          ><button data-view="live">En direct</button
+          ><button data-view="editions">Éditions</button
+          ><button data-view="saved">Favoris</button>
+        </nav>
+        <div class="actions">
+          <button data-act="theme" title="Changer de thème" aria-label="Thème">
+            ◐</button
+          ><button data-view="admin">Réglages</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="bar"></div>
+      <div id="content" aria-live="polite">Chargement…</div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <button id="play" data-act="play" aria-label="Lecture ou pause">
+          ▶</button
+        ><strong>Atlas Radio</strong>
+        <div class="wave">▂▅▆▃▇▅▂▃▆▃▅▇▂</div>
+        <span id="track">Écouter les derniers titres</span
+        ><button data-act="stop" aria-label="Arrêter">■</button
+        ><button data-act="voices" id="voiceBtn">Voix</button>
+      </div>
+      <audio id="audio"></audio>
+    </footer>
+    <dialog id="modal">
+      <button class="close" data-act="close" aria-label="Fermer">×</button>
+      <div id="detail"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

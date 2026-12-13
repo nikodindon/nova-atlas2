@@ -171,7 +171,8 @@ def infer(c, prompt):
                 if ev["type"] == "response.completed" and result:
                     return result
             raise ValueError()
-    key = s.get(p + "_key", "")
+    credential = s.get(p + "_key", {})
+    key = credential.get("key", "") if credential.get("url") == c[p + "_url"] else ""
     r = requests.post(
         c[p + "_url"].rstrip("/") + "/chat/completions",
         json=dict(
@@ -244,11 +245,14 @@ def work():
     try:
         title, summary, score = write(c, item)
         s.run(
-            "update stories set headline=?,summary=?,score=max(score,?),model=? where id=?",
+            "update stories set headline=?,summary=?,score=max(score,?),model=?, media_attempt=case when score<? and ?>=? then 0 else media_attempt end where id=?",
             title,
             summary,
             score,
             model,
+            c["threshold"],
+            score,
+            c["threshold"],
             item["id"],
         )
         success = 1

@@ -22,6 +22,7 @@ import collect
 import models
 import store as s
 import workers
+import radio
 
 app = Flask(__name__)
 app.config.update(
@@ -128,6 +129,14 @@ def news():
     c = s.cfg()
     return dict(
         items=records[:40],
+        latest=(
+            s.rows(
+                f"select * from stories where {where} order by published desc,id desc limit 6",
+                *args,
+            )
+            if mode == "home" and not page and not q
+            else []
+        ),
         more=len(records) > 40,
         categories=[
             r["category"]
@@ -154,11 +163,13 @@ def editions():
 @app.get("/api/admin")
 def admin():
     return dict(
+        radio=radio.status,
         settings=s.cfg(),
+        cadence=collect.cadence(s.cfg()),
         feeds=s.rows("select * from feeds order by active desc,name"),
         logs=s.rows("select * from logs order by rowid desc limit 60"),
         oauth=bool(s.get("oauth")),
-        keys={p: bool(s.get(p + "_key")) for p in ["proxy", "local"]},
+        keys={p: bool(s.get(p + "_key", {}).get("key")) for p in ["proxy", "local"]},
         calls=s.one(
             "select count(*) n,round(avg(seconds),1) latency, sum(ok) ok from calls where at>?",
             s.now() - 3600,
@@ -201,10 +212,12 @@ def configure(d):
         ("duty", 5, 100),
         ("threshold", 50, 100),
         ("days", 1, 365),
+        ("bulletin_count", 1, 10),
+        ("bulletin_minutes", 5, 180),
     ]:
         c[key] = int(c[key])
         require(a <= c[key] <= b)
-    for k in ["images", "paused"]:
+    for k in ["images", "paused", "adaptive", "broadcast"]:
         require(type(c[k]) == bool)
     require(all(0 <= int(x) <= 23 for x in c["hours"].split(",")))
     ZoneInfo(c["zone"])
@@ -222,7 +235,15 @@ def configure(d):
             or d.get(p + "_forget")
             or old[p + "_url"] != c[p + "_url"]
         ):
-            s.put(p + "_key", d.get(p + "_key", "").strip())
+            s.put(
+                p + "_key",
+                {
+                    "url": c[p + "_url"],
+                    "key": (
+                        "" if d.get(p + "_forget") else d.get(p + "_key", "").strip()
+                    ),
+                },
+            )
     if c["interval"] != old["interval"]:
         s.run("update feeds set due=last+? where fail=0 and last>0", c["interval"])
     if c["provider"] != old["provider"] or c["hourly"] != old["hourly"]:
@@ -340,6 +361,7 @@ def change(action):
 if __name__ == "__main__":
     boot()
     workers.start()
+    radio.start()
     serve(
         app,
         host=os.getenv("ATLAS_BIND", "127.0.0.1"),

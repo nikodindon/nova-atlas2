@@ -4,6 +4,7 @@ import re
 import socket
 import time
 import warnings
+import zlib
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 from urllib.parse import urljoin, urlsplit, urlunsplit
@@ -77,14 +78,20 @@ def download(url, headers=None, cap=3000000):
                     return None, r.headers, url
                 if r.status != 200:
                     raise ValueError("HTTP " + str(r.status))
-                if r.headers.get("Content-Encoding", "identity") != "identity":
+                encoding = r.headers.get("Content-Encoding", "identity").lower()
+                if encoding not in ("gzip", "identity"):
                     raise ValueError("Compression inattendue")
                 start = time.monotonic()
                 buf = bytearray()
-                for chunk in r.stream(32768):
+                for chunk in r.stream(32768, decode_content=False):
                     buf.extend(chunk)
                     if len(buf) > cap or time.monotonic() - start > 16:
                         raise ValueError("Limite dépassée")
+                if encoding == "gzip" or buf[:2] == b"\x1f\x8b":
+                    decoder = zlib.decompressobj(31)
+                    buf = decoder.decompress(buf, cap + 1)
+                    if len(buf) > cap or not decoder.eof:
+                        raise ValueError("Flux compressé invalide ou trop grand")
                 return bytes(buf), r.headers, url
         finally:
             pool.close()
@@ -155,7 +162,9 @@ def parse(raw, base):
                 if etree.QName(c).localname == "thumbnail"
                 or c.get("medium") == "image"
                 or c.get("type", "").startswith("image/")
-                or re.search(r"\.(jpg|webp|png|jpeg)(\?|$)", c.get("url"), re.IGNORECASE)
+                or re.search(
+                    r"\.(jpg|webp|png|jpeg)(\?|$)", c.get("url"), re.IGNORECASE
+                )
             ),
             None,
         )
@@ -168,6 +177,23 @@ def parse(raw, base):
         ), (urljoin(url, img) if img else "")
 
 
+def cadence(c):
+    """Slow polling only when the backlog exceeds an hour of measured capacity."""
+    base = c["interval"]
+    if not c["adaptive"] or c["provider"] == "off":
+        return base
+    last = s.one(
+        "select avg(seconds) latency from (select seconds from calls where model=? order by at desc limit 10)",
+        c["provider"] + " · " + c[c["provider"] + "_model"],
+    )
+    seconds = max(3600 / c["hourly"], (last["latency"] or 0) * 100 / c["duty"])
+    backlog = s.one(
+        "select count(*) n from stories where hidden=0 and summary='' and tries<3 and published>?",
+        s.now() - 86400,
+    )["n"]
+    return int(base * min(3, max(1, backlog * seconds / 3600)))
+
+
 def poll(f, c):
     try:
         headers = {
@@ -176,6 +202,7 @@ def poll(f, c):
             if f[v]
         }
         raw, h, base = download(f["url"], headers)
+        interval = cadence(c)
         items = [] if raw is None else list(parse(raw, base))
         n = 0
         with s.db() as db:
@@ -208,7 +235,7 @@ def poll(f, c):
             db.execute(
                 "update feeds set due=?,last=?,fail=0,error='',total=total+?,etag=?,modified=? where id=? and url=?",
                 (
-                    s.now() + c["interval"],
+                    s.now() + interval,
                     s.now(),
                     n,
                     h.get("ETag", f["etag"] if raw is None else None),
