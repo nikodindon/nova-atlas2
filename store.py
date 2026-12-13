@@ -1,7 +1,13 @@
-import os, json, sqlite3, time, secrets, uuid
+import json
+import os
+import secrets
+import sqlite3
+import time
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
+
 from werkzeug.security import generate_password_hash
 
 ROOT = Path(__file__).parent

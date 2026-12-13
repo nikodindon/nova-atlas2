@@ -1,10 +1,17 @@
-import re, socket, ipaddress, io, time, warnings
+import io
+import ipaddress
+import re
+import socket
+import time
+import warnings
 from datetime import datetime
 from email.utils import parsedate_to_datetime
-from urllib.parse import urlsplit, urljoin, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
+
 import urllib3
 from lxml import etree, html
 from PIL import Image, ImageOps
+
 import store as s
 
 
@@ -148,12 +155,12 @@ def parse(raw, base):
                 if etree.QName(c).localname == "thumbnail"
                 or c.get("medium") == "image"
                 or c.get("type", "").startswith("image/")
-                or re.search(r"\.(jpg|webp|png|jpeg)(\?|$)", c.get("url"), re.I)
+                or re.search(r"\.(jpg|webp|png|jpeg)(\?|$)", c.get("url"), re.IGNORECASE)
             ),
             None,
         )
         if not img:
-            match = re.search(r"""<img[^>]*?src=["']([^"']+)""", body, re.I)
+            match = re.search(r"""<img[^>]*?src=["']([^"']+)""", body, re.IGNORECASE)
             if match:
                 img = match[1]
         yield url, title, clean(body)[:4500], date(

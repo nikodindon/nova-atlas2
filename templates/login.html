@@ -1,0 +1,5 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Accès privé · Nova Atlas</title><link rel="stylesheet" href="/static/style.css">
+<body class="welcome"><form method="post" class="login"><div class="logo"><i></i>Nova<span>Atlas</span></div><p class="label">Votre journal personnel</p>
+<h1>Bonjour.</h1><p>Connectez-vous pour retrouver votre édition.</p>
+{% if error %}<p role="alert">Mot de passe incorrect.</p>{% endif %}
+<input type="hidden" name="csrf" value="{{session.csrf}}"><label>Mot de passe<input autofocus type="password" name="password" autocomplete="current-password" required></label><button class="primary">Ouvrir mon journal →</button></form></body></html>

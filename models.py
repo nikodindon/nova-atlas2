@@ -1,6 +1,15 @@
-import base64, hashlib, json, re, secrets, threading, time
+import base64
+import hashlib
+import json
+import re
+import secrets
+import threading
+import time
 from urllib.parse import urlencode
-import jwt, requests
+
+import jwt
+import requests
+
 import store as s
 
 ISSUER = "https://auth.openai.com"
